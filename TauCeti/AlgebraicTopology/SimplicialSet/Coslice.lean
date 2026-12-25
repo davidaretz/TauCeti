@@ -503,6 +503,32 @@ instance isIso_map (i : L ⟶ K) [IsIso i] (g : C ⟶ D) [IsIso g] (h : i ≫ p 
   rw [(Iso.inv_comp_eq _).1 (opSliceIso_inv_comp_map i g h rfl rfl)]
   infer_instance
 
+/-- Coslices preserve pullbacks: for a pullback square of simplicial sets with top-left corner `C'`,
+the coslices under a diagram `p' : K ⟶ C'` and under its images in the other corners form a pullback
+square. -/
+lemma isPullback_map {C' D' : SSet.{u}} {t : C' ⟶ C} {l : C' ⟶ D'} {r : C ⟶ D}
+    {b : D' ⟶ D} (sq : IsPullback t l r b) {p' : K ⟶ C'} {pD' : K ⟶ D'} {pD : K ⟶ D}
+    (ht : 𝟙 K ≫ p' ≫ t = p) (hl : 𝟙 K ≫ p' ≫ l = pD') (hr : 𝟙 K ≫ p ≫ r = pD)
+    (hb : 𝟙 K ≫ pD' ≫ b = pD) :
+    IsPullback (map (𝟙 K) t ht) (map (𝟙 K) l hl) (map (𝟙 K) r hr) (map (𝟙 K) b hb) := by
+  have hw : map (𝟙 K) t ht ≫ map (𝟙 K) r hr = map (𝟙 K) l hl ≫ map (𝟙 K) b hb :=
+    by rw [map_comp, map_comp]; exact map_eq_map rfl sq.w _ _
+  -- A cone over the cospan consists of maps `K ⋆ T ⟶ C` and `K ⋆ T ⟶ D'` agreeing in `D`, which
+  -- lift uniquely to `K ⋆ T ⟶ C'`.
+  have hcond (s : Limits.PullbackCone (map (𝟙 K) r hr) (map (𝟙 K) b hb)) :
+      (homEquiv s.fst).val ≫ r = (homEquiv s.snd).val ≫ b := by
+    simpa using congrArg (fun F ↦ (homEquiv F).val) s.condition
+  refine IsPullback.of_isLimit (Limits.PullbackCone.IsLimit.mk hw
+    (fun s ↦ homEquiv.symm ⟨sq.lift _ _ (hcond s), sq.hom_ext
+      (by rw [Category.assoc, sq.lift_fst, (homEquiv s.fst).property, ← ht, Category.id_comp])
+      (by rw [Category.assoc, sq.lift_snd, (homEquiv s.snd).property, ← hl, Category.id_comp])⟩)
+    (fun s ↦ hom_ext (by simp)) (fun s ↦ hom_ext (by simp)) (fun s m hm₁ hm₂ ↦ hom_ext ?_))
+  have h₁ := congrArg (fun F ↦ (homEquiv F).val) hm₁
+  have h₂ := congrArg (fun F ↦ (homEquiv F).val) hm₂
+  simp only [homEquiv_comp_map_coe, join.map_id, Category.id_comp] at h₁ h₂
+  rw [Equiv.apply_symm_apply]
+  exact sq.hom_ext (by simp [h₁]) (by simp [h₂])
+
 section restrictionMap
 
 variable {S : SSet.{u}}
